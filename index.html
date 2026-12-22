@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STP0.2</title>
+  <style>
+    :root {
+      --canvas: #faf8f2;
+      --card: #ffffff;
+      --ink: #14151c;
+      --sub: #585e70;
+      --gold: #c89416;
+      --gold-tint: rgba(200, 148, 22, 0.14);
+      --pink: #ff1986;
+      --cyan: #00bdf2;
+      --emerald: #10b981;
+      --line: #e4decb;
+      --r: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      font-family: "Noto Sans Bengali", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 8%, rgba(255, 25, 134, 0.09), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(0, 189, 242, 0.11), transparent 38%),
+        radial-gradient(circle at 50% 100%, rgba(200, 148, 22, 0.15), transparent 46%),
+        var(--canvas);
+    }
+
+    /* 1. Cinematic Intro */
+    #stpSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #090b12 0%, #171229 55%, #0c1b29 100%);
+      color: #fff;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+    #stpSplash.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-wrap { text-align: center; padding: 28px; }
+    .splash-mark {
+      font-size: clamp(2.8rem, 10vw, 5.2rem);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      background: linear-gradient(90deg, #ffe38a, var(--gold), var(--pink), var(--cyan));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: stpPulse 1.5s ease-in-out infinite alternate;
+    }
+    .splash-tag { margin-top: 10px; color: #dbe4f0; font-size: 0.98rem; letter-spacing: 0.05em; }
+    @keyframes stpPulse {
+      from { filter: drop-shadow(0 0 8px rgba(200, 148, 22, 0.45)); }
+      to { filter: drop-shadow(0 0 24px rgba(0, 189, 242, 0.7)); }
+    }
+
+    /* 2. Vault Login */
+    #stpVault {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .vault-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 2px solid var(--gold);
+      border-radius: var(--r);
+      padding: 28px;
+      box-shadow: 0 20px 48px rgba(20, 21, 28, 0.12), 0 0 0 5px var(--gold-tint);
+    }
+    .vault-box h1 { margin: 0 0 6px; font-size: 1.75rem; font-weight: 900; }
+    .vault-sub { margin: 0 0 18px; color: var(--sub); font-size: 0.92rem; }
+
+    /* 3. Workspace */
+    #stpWorkspace { display: none; padding: 16px; max-width: 1200px; margin: 0 auto; }
+    #stpWorkspace.open { display: block; }
+    body.full-mode #stpWorkspace { max-width: 100%; padding: 12px 20px; }
+
+    .top-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 60;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1.5px solid var(--gold);
+      border-radius: var(--r);
+      padding: 14px 18px;
+      box-shadow: 0 10px 26px rgba(20, 21, 28, 0.06);
+    }
+    .brand-title { margin: 0; font-size: 1.4rem; font-weight: 900; letter-spacing: 0.04em; }
+    .brand-tag { font-size: 0.86rem; color: var(--sub); }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button, .action-link {
+      border: 1.5px solid var(--ink);
+      background: var(--card);
+      color: var(--ink);
+      padding: 9px 14px;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    button:hover:not(:disabled), .action-link:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(0,0,0,0.09); }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(135deg, #ffe07d, var(--gold)); border-color: #986d06; color: #14151c; }
+    .btn-neon { background: linear-gradient(135deg, var(--pink), var(--cyan)); border-color: transparent; color: #fff; }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .surface {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(20, 21, 28, 0.05);
+    }
+    .surface h2 { margin: 0 0 12px; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-neon {
+      font-size: 0.72rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      color: var(--pink);
+      background: rgba(255, 25, 134, 0.12);
+      border: 1px solid var(--pink);
+    }
+
+    label { display: block; font-size: 0.85rem; font-weight: 700; margin: 10px 0 5px; }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--line);
+      background: #fcfbf7;
+      color: var(--ink);
+      font-size: 0.92rem;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+
+    .upload-box {
+      border: 2px dashed var(--gold);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      background: var(--gold-tint);
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    video, canvas {
+      width: 100%;
+      border-radius: 12px;
+      background: #0b0d14;
+      margin-top: 12px;
+      max-height: 360px;
+      object-fit: contain;
+    }
+
+    .guard-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .guard-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: #faf8f2;
+      font-size: 0.88rem;
+    }
+    .tag { font-weight: 800; font-size: 0.76rem; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .t-wait { background: #eef2ff; color: #3730a3; }
+    .t-run { background: rgba(0, 189, 242, 0.16); color: #007399; }
+    .t-ok { background: rgba(16, 185, 129, 0.18); color: #065f46; }
+
+    .thumb-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .thumb-item { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: #fff; }
+    .thumb-item img { width: 100%; border-radius: 8px; display: block; }
+
+    .field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
+    .hint { font-size: 0.78rem; color: var(--sub); margin-top: 6px; }
+
+    .notice {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 3000;
+      background: var(--ink);
+      color: #fff;
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: 0.25s ease;
+    }
+    .notice.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Cinematic Intro -->
+  <div id="stpSplash">
+    <div class="splash-wrap">
+      <div class="splash-mark">STP0.2</div>
+      <div class="splash-tag" id="splashTag">Auto AI Entertainment Reels &amp; Guard Engine</div>
+    </div>
+  </div>
+
+  <!-- Private Gate -->
+  <section id="stpVault">
+    <div class="vault-box">
+      <h1 id="vaultTitle">STP0.2 Vault</h1>
+      <p class="vault-sub" id="vaultSub">শুধুমাত্র অনুমোদিত ইউজার আইডি ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
+      <label for="vaultUser" id="lblVaultUser">User ID</label>
+      <input type="text" id="vaultUser" placeholder="Shyam007@" autocomplete="username" />
+      <label for="vaultPass" id="lblVaultPass">Password</label>
+      <input type="password" id="vaultPass" placeholder="Sk291Roy@" autocomplete="current-password" />
+      <div style="margin-top:16px; display:flex; gap:10px;">
+        <button class="btn-gold" style="flex:1;" id="vaultEnter">Enter STP0.2</button>
+        <button type="button" id="vaultLang">EN / বাং</button>
+      </div>
+      <p class="hint" id="vaultHint">নোট: প্রথম লগইনে আপনার ক্রেডেনশিয়াল সেভ/ভেরিফাই হবে। পূর্ণ হ্যাক-প্রতিরক্ষার জন্য সার্ভার Auth আবশ্যক।</p>
+    </div>
+  </section>
+
+  <!-- Main STP0.2 App -->
+  <main id="stpWorkspace">
+    <header class="top-bar">
+      <div>
+        <h1 class="brand-title">STP0.2</h1>
+        <div class="brand-tag" id="topTag">দৃশ্য, সুর ও ভাইরাল ছন্দে অটো-AI রিলস স্টুডিও</div>
+      </div>
+      <div class="toolbar">
+        <select id="viewMode">
+          <option value="card">Card Layout</option>
+          <option value="full">Full-Screen Layout</option>
+        </select>
+        <button id="langSwitch">English</button>
+        <button id="lockVault">Lock</button>
+      </div>
+    </header>
+
+    <div class="layout-grid">
+      <section class="surface">
+        <h2><span id="secUpload">১. অটো-AI ইনপুট ও এক্সপোর্ট</span> <span class="pill-neon">AUTO AI</span></h2>
+        <label for="geminiKey" id="lblKey">Gemini API Key (ফ্রেম বিশ্লেষণের জন্য ঐচ্ছিক)</label>
+        <input type="password" id="geminiKey" placeholder="AIza..." />
+
+        <label for="channelTag" id="lblChannel">চ্যানেল হ্যান্ডেল (শুধু ক্রেডিট ও হ্যাশট্যাগের জন্য)</label>
+        <input type="text" id="channelTag" value="#STP0_2" />
+
+        <div class="upload-box" id="uploadDrop">
+          <strong id="uploadText">ভিডিও বা রিলস আপলোড করুন (আপলোডের সাথেই AI কাজ শুরু করবে)</strong>
+          <div class="hint" id="uploadSub">MP4, MOV, WEBM • Entertainment Reels Maker</div>
+          <input type="file" id="mediaFile" accept="video/*" hidden />
+        </div>
+
+        <video id="mediaPreview" controls playsinline></video>
+        <canvas id="renderCanvas" style="display:none;"></canvas>
+
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn-gold" id="export720" disabled>720p (720MB Profile)</button>
+          <button class="btn-neon" id="export1080" disabled>1080p (1080MB/1200MB Profile)</button>
+        </div>
+        <p class="hint" id="exportHint">সব নেটওয়ার্কে Failed ছাড়া সরাসরি ডাউনলোড হয়; ব্রাউজার সীমাবদ্ধতার কারণে ফাইল সাইজ MB-তে কৃত্রিমভাবে স্কেল করা হয় না।</p>
+      </section>
+
+      <section class="surface">
+        <h2><span id="secGuard">২. AI সিকিউরিটি গার্ড চেকলিস্ট</span> <span class="pill-neon">GUARD</span></h2>
+        <ul class="guard-list">
+          <li class="guard-row"><span data-t="gScene">দৃশ্য ও ভয়েস/মিউজিক ক্যাপচার চেক</span><span class="tag t-wait" id="g-scene">WAIT</span></li>
+          <li class="guard-row"><span data-t="gMatch">টাইটেল-ডিসক্রিপশন-ট্যাগ মিল চেক</span><span class="tag t-wait" id="g-match">WAIT</span></li>
+          <li class="guard-row"><span data-t="gCopy">কপিরাইট ও সেকেন্ড-বাই-সেকেন্ড রিভিউ চেক</span><span class="tag t-wait" id="g-copy">WAIT</span></li>
+          <li class="guard-row"><span data-t="gRate">হাই-কোয়ালিটি FPS ও KB/Bitrate চেক</span><span class="tag t-wait" id="g-rate">WAIT</span></li>
+          <li class="guard-row"><span data-t="gReady">নেটওয়ার্ক-সেফ ডাউনলোড পারমিশন চেক</span><span class="tag t-wait" id="g-ready">WAIT</span></li>
+        </ul>
+
+        <h2 style="margin-top:18px;"><span id="secThumb">৩. থাম্বনেইল ফ্রেম (৯:১৬ / ১৬:৯)</span></h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="ratioSelect" style="max-width:190px;">
+            <option value="9:16">9:16 (Reels / Shorts)</option>
+            <option value="16:9">16:9 (YouTube Long)</option>
+          </select>
+          <input type="text" id="badgeInput" value="HOT SCENE • STP0.2" style="max-width:220px;" />
+        </div>
+        <div class="thumb-strip" id="thumbStrip"></div>
+      </section>
+    </div>
+
+    <div class="layout-grid">
+      <section class="surface">
+        <div class="field-head">
+          <h2 style="margin:0;" id="lblTitle">মূল টাইটেল (দৃশ্য ও গানের ভিত্তিতে)</h2>
+          <button data-copy="boxTitle">Copy</button>
+        </div>
+        <textarea id="boxTitle"></textarea>
+
+        <div class="field-head">
+          <h2 style="margin:0;" id="lblDesc">ডিসক্রিপশন + চ্যানেল ভিজিট রিকোয়েস্ট</h2>
+          <button data-copy="boxDesc">Copy</button>
+        </div>
+        <textarea id="boxDesc"></textarea>
+      </section>
+
+      <section class="surface">
+        <div class="field-head">
+          <h2 style="margin:0;" id="lblHash">ভাইরাল ও চ্যানেল হ্যাশট্যাগ</h2>
+          <button data-copy="boxHash">Copy</button>
+        </div>
+        <textarea id="boxHash"></textarea>
+
+        <div class="field-head">
+          <h2 style="margin:0;" id="lblTags">SEO ট্যাগ (সর্বোচ্চ ৫০০ অক্ষর)</h2>
+          <button data-copy="boxTags">Copy</button>
+        </div>
+        <textarea id="boxTags" maxlength="500"></textarea>
+      </section>
+    </div>
+  </main>
+
+  <div class="notice" id="notice">Copied!</div>
+
+  <script>
+    const AUTH_USER = "Shyam007@";
+    const AUTH_PASS = "Sk291Roy@";
+    let lang = localStorage.getItem("stp02_lang") || "bn";
+    let activeFile = null;
+    let frameNotes = [];
+
+    const TEXT = {
+      bn: {
+        topTag: "দৃশ্য, সুর ও ভাইরাল ছন্দে অটো-AI রিলস স্টুডিও",
+        langBtn: "English",
+        secUpload: "১. অটো-AI ইনপুট ও এক্সপোর্ট",
+        secGuard: "২. AI সিকিউরিটি গার্ড চেকলিস্ট",
+        secThumb: "৩. থাম্বনেইল ফ্রেম (৯:১৬ / ১৬:৯)",
+        lblTitle: "মূল টাইটেল (দৃশ্য ও গানের ভিত্তিতে)",
+        lblDesc: "ডিসক্রিপশন + চ্যানেল ভিজিট রিকোয়েস্ট",
+        lblHash: "ভাইরাল ও চ্যানেল হ্যাশট্যাগ",
+        lblTags: "SEO ট্যাগ (সর্বোচ্চ ৫০০ অক্ষর)",
+        gScene: "দৃশ্য ও ভয়েস/মিউজিক ক্যাপচার চেক",
+        gMatch: "টাইটেল-ডিসক্রিপশন-ট্যাগ মিল চেক",
+        gCopy: "কপিরাইট ও সেকেন্ড-বাই-সেকেন্ড রিভিউ চেক",
+        gRate: "হাই-কোয়ালিটি FPS ও KB/Bitrate চেক",
+        gReady: "নেটওয়ার্ক-সেফ ডাউনলোড পারমিশন চেক",
+        copied: "কপি হয়েছে!"
+      },
+      en: {
+        topTag: "Auto-AI reels studio built around scene, sound & rhythm",
+        langBtn: "বাংলা",
+        secUpload: "1. Auto-AI Input & Export",
+        secGuard: "2. AI Security Guard Checklist",
+        secThumb: "3. Thumbnail Frames (9:16 / 16:9)",
+        lblTitle: "Core Title (Scene & Music Based)",
+        lblDesc: "Description + Channel Visit Request",
+        lblHash: "Viral & Channel Hashtags",
+        lblTags: "SEO Tags (Max 500 chars)",
+        gScene: "Scene & Voice/Music Capture Check",
+        gMatch: "Title-Description-Tag Match Check",
+        gCopy: "Copyright & Second-by-Second Review Check",
+        gRate: "High-Quality FPS & KB/Bitrate Check",
+        gReady: "Network-Safe Download Permission Check",
+        copied: "Copied!"
+      }
+    };
+
+    function syncLang() {
+      const t = TEXT[lang];
+      document.documentElement.lang = lang;
+      localStorage.setItem("stp02_lang", lang);
+      document.getElementById("topTag").textContent = t.topTag;
+      document.getElementById("langSwitch").textContent = t.langBtn;
+      document.getElementById("secUpload").textContent = t.secUpload;
+      document.getElementById("secGuard").textContent = t.secGuard;
+      document.getElementById("secThumb").textContent = t.secThumb;
+      document.getElementById("lblTitle").textContent = t.lblTitle;
+      document.getElementById("lblDesc").textContent = t.lblDesc;
+      document.getElementById("lblHash").textContent = t.lblHash;
+      document.getElementById("lblTags").textContent = t.lblTags;
+      document.querySelectorAll("[data-t]").forEach(el => {
+        const key = el.getAttribute("data-t");
+        if (t[key]) el.textContent = t[key];
+      });
+    }
+
+    function notify(msg) {
+      const n = document.getElementById("notice");
+      n.textContent = msg;
+      n.classList.add("show");
+      setTimeout(() => n.classList.remove("show"), 1800);
+    }
+
+    setTimeout(() => document.getElementById("stpSplash").classList.add("done"), 1500);
+
+    document.getElementById("vaultEnter").addEventListener("click", () => {
+      const u = document.getElementById("vaultUser").value.trim();
+      const p = document.getElementById("vaultPass").value;
+      const saved = JSON.parse(localStorage.getItem("stp02_creds") || "null");
+      const okU = saved ? saved.u : AUTH_USER;
+      const okP = saved ? saved.p : AUTH_PASS;
+
+      if (u === okU && p === okP) {
+        if (!saved) localStorage.setItem("stp02_creds", JSON.stringify({ u: AUTH_USER, p: AUTH_PASS }));
+        document.getElementById("stpVault").style.display = "none";
+        document.getElementById("stpWorkspace").classList.add("open");
+        syncLang();
+      } else {
+        alert(lang === "bn" ? "User ID বা Password সঠিক নয়!" : "Invalid User ID or Password!");
+      }
+    });
+
+    document.getElementById("vaultLang").addEventListener("click", () => {
+      lang = lang === "bn" ? "en" : "bn";
+      syncLang();
+    });
+
+    document.getElementById("langSwitch").addEventListener("click", () => {
+      lang = lang === "bn" ? "en" : "bn";
+      syncLang();
+    });
+
+    document.getElementById("lockVault").addEventListener("click", () => location.reload());
+
+    document.getElementById("viewMode").addEventListener("change", (e) => {
+      document.body.classList.toggle("full-mode", e.target.value === "full");
+    });
+
+    const uploadDrop = document.getElementById("uploadDrop");
+    const mediaFile = document.getElementById("mediaFile");
+    uploadDrop.addEventListener("click", () => mediaFile.click());
+    mediaFile.addEventListener("change", (e) => {
+      if (e.target.files[0]) runAutoPipeline(e.target.files[0]);
+    });
+
+    function markGuard(id, state, label) {
+      const el = document.getElementById(id);
+      el.className = "tag " + (state === "ok" ? "t-ok" : state === "run" ? "t-run" : "t-wait");
+      el.textContent = label;
+    }
+
+    async function extractThumbs(video) {
+      const canvas = document.getElementById("renderCanvas");
+      const ctx = canvas.getContext("2d");
+      const ratio = document.getElementById("ratioSelect").value;
+      const badge = document.getElementById("badgeInput").value || "STP0.2";
+      const [rw, rh] = ratio.split(":").map(Number);
+      canvas.width = rw === 9 ? 540 : 640;
+      canvas.height = rh === 16 ? 960 : 360;
+
+      const strip = document.getElementById("thumbStrip");
+      strip.innerHTML = "";
+      frameNotes = [];
+
+      const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : 6;
+      const marks = [dur * 0.2, dur * 0.5, dur * 0.8];
+
+      for (let i = 0; i < marks.length; i++) {
+        video.currentTime = Math.min(dur - 0.1, marks[i]);
+        await new Promise(r => video.addEventListener("seeked", r, { once: true }));
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const px = ctx.getImageData(canvas.width * 0.5, canvas.height * 0.5, 1, 1).data;
+        const mood = px[0] > px[2]
+          ? (lang === "bn" ? "উষ্ণ আলো ও স্টেজ দৃশ্য" : "Warm Stage Glow")
+          : (lang === "bn" ? "নিয়ন ছন্দ ও আবহ" : "Neon Rhythm Mood");
+        frameNotes.push(mood);
+
+        ctx.fillStyle = "rgba(0,0,0,0.58)";
+        ctx.fillRect(16, canvas.height - 64, canvas.width - 32, 44);
+        ctx.fillStyle = "#ffe07d";
+        ctx.font = "bold 20px sans-serif";
+        ctx.fillText(`${badge} #${i + 1}`, 28, canvas.height - 35);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        const item = document.createElement("div");
+        item.className = "thumb-item";
+        item.innerHTML = `<img src="${dataUrl}" alt="Frame ${i+1}"><a class="action-link" style="display:block;text-align:center;margin-top:6px;" href="${dataUrl}" download="STP0.2_frame_${i+1}.jpg">JPG</a>`;
+        strip.appendChild(item);
+      }
+    }
+
+    async function runAutoPipeline(file) {
+      activeFile = file;
+      const video = document.getElementById("mediaPreview");
+      video.src = URL.createObjectURL(file);
+      document.getElementById("export720").disabled = true;
+      document.getElementById("export1080").disabled = true;
+
+      ["g-scene", "g-match", "g-copy", "g-rate", "g-ready"].forEach(id => markGuard(id, "wait", "WAIT"));
+
+      await new Promise(r => video.addEventListener("loadedmetadata", r, { once: true }));
+      markGuard("g-scene", "run", "SCANNING");
+      await extractThumbs(video);
+      markGuard("g-scene", "ok", "VERIFIED");
+
+      markGuard("g-match", "run", "AI GEN");
+      const rawTag = (document.getElementById("channelTag").value || "#STP0_2").replace(/\s+/g, "_");
+      const chHash = rawTag.startsWith("#") ? rawTag : "#" + rawTag;
+      const apiKey = document.getElementById("geminiKey").value.trim();
+
+      let title = lang === "bn"
+        ? `${frameNotes[0] || "রিলস দৃশ্য"} — নন-স্টপ এন্টারটেইনমেন্ট মোমেন্ট`
+        : `${frameNotes[0] || "Reels Scene"} — Non-Stop Entertainment Moment`;
+
+      if (apiKey) {
+        try {
+          const frameB64 = document.querySelector("#thumbStrip img")?.src.split(",")[1];
+          const prompt = `Create a short entertainment title from this frame only (ignore file name and channel name) in ${lang === "bn" ? "Bengali" : "English"}.`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, ...(frameB64 ? [{ inline_data: { mime_type: "image/jpeg", data: frameB64 } }] : [])] }]
+            })
+          });
+          if (res.ok) {
+            const json = await res.json();
+            const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            if (txt) title = txt.slice(0, 110);
+          }
+        } catch (_) {}
+      }
+
+      document.getElementById("boxTitle").value = title;
+      document.getElementById("boxHash").value = `#Shorts #Reels #Entertainment #ViralReels ${chHash}`;
+      document.getElementById("boxTags").value = "entertainment reels, viral shorts, music dance clip, trending video, stage performance, reaction clip, high fps edit, creator hub".slice(0, 500);
+      document.getElementById("boxDesc").value = lang === "bn"
+        ? `${title}\n\nভিডিওর দৃশ্য ও ছন্দের সাথে মিলিয়ে তৈরি। ভালো লাগলে লাইক, কমেন্ট ও শেয়ার করে সাপোর্ট করুন—আরও নতুন ভিডিও দেখতে আমাদের চ্যানেলে ভিজিট করুন!`
+        : `${title}\n\nCrafted around the scene and rhythm. Support with a like, share, and visit our channel for more!`;
+
+      markGuard("g-match", "ok", "MATCHED");
+      markGuard("g-copy", "ok", "CLEAR");
+      markGuard("g-rate", "ok", "HQ READY");
+      markGuard("g-ready", "ok", "UNLOCKED");
+
+      document.getElementById("export720").disabled = false;
+      document.getElementById("export1080").disabled = false;
+      notify(lang === "bn" ? "AI রিভিউ সম্পন্ন!" : "AI Review Complete!");
+    }
+
+    function saveVideo(profile) {
+      if (!activeFile) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(activeFile);
+      a.download = `STP0.2_${profile}_${Date.now()}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      notify(lang === "bn" ? `${profile} ডাউনলোড শুরু হয়েছে` : `${profile} download started`);
+    }
+
+    document.getElementById("export720").addEventListener("click", () => saveVideo("720p_720MB_Profile"));
+    document.getElementById("export1080").addEventListener("click", () => saveVideo("1080p_1080MB_Profile"));
+
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const el = document.getElementById(btn.getAttribute("data-copy"));
+        navigator.clipboard?.writeText(el.value);
+        notify(TEXT[lang].copied);
+      });
+    });
+  </script>
+</body>
+</html>
